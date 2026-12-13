@@ -57,6 +57,7 @@ export const Navbar = ({ className = '' }) => {
                   <Link
                     key={link.path}
                     to={link.path}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`relative px-4 py-2 text-sm font-semibold rounded-lg transition-colors duration-200 ${
                       isActive
                         ? 'text-primary bg-primary/10'
@@ -72,6 +73,7 @@ export const Navbar = ({ className = '' }) => {
 
           <div className="hidden md:flex items-center space-x-4">
             <button
+              type="button"
               onClick={toggle}
               className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               aria-label="Toggle theme"
@@ -89,19 +91,22 @@ export const Navbar = ({ className = '' }) => {
                 </div>
               </div>
             ) : (
-               <Link to="/login" className="btn-primary">
-                 Bắt đầu học
+               <Link to="/practice" className="btn-primary">
+                 Start Practice
                </Link>
             )}
           </div>
 
           {/* Mobile Right */}
           <div className="md:hidden flex items-center space-x-2">
-            <button onClick={toggle} className="p-2">
+            <button type="button" onClick={toggle} className="p-2" aria-label="Toggle theme">
               {theme === 'dark' ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5 text-slate-700" />}
             </button>
             <button
+              type="button"
               onClick={() => setOpen(!open)}
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
               className="p-2 rounded-lg text-foreground hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -120,6 +125,7 @@ export const Navbar = ({ className = '' }) => {
                 <Link
                   key={link.path}
                   to={link.path}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`block px-4 py-3 rounded-lg text-base font-medium transition-colors ${
                     isActive
                       ? 'text-primary bg-primary/10'
@@ -131,8 +137,8 @@ export const Navbar = ({ className = '' }) => {
               );
             })}
             {!isAuthenticated && (
-              <Link to="/login" className="block w-full text-center btn-primary mt-4">
-                Bắt đầu học
+              <Link to="/practice" className="block w-full text-center btn-primary mt-4">
+                Start Practice
               </Link>
             )}
           </div>

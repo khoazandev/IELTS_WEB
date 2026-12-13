@@ -1,14 +1,36 @@
 // Create Admin Account Script
-const { PrismaClient } = require('@prisma/client');
+require('dotenv').config();
 const bcrypt = require('bcryptjs');
 
-const prisma = new PrismaClient();
+function getAdminSeedCredentials(env = process.env) {
+  const email = env.ADMIN_SEED_EMAIL?.trim();
+  const password = env.ADMIN_SEED_PASSWORD;
+
+  const missing = [];
+  if (!email) missing.push('ADMIN_SEED_EMAIL');
+  if (!password) missing.push('ADMIN_SEED_PASSWORD');
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required environment variable(s): ${missing.join(', ')}. Set ADMIN_SEED_EMAIL and ADMIN_SEED_PASSWORD before running this script.`
+    );
+  }
+
+  if (password.length < 8) {
+    throw new Error('ADMIN_SEED_PASSWORD must be at least 8 characters long.');
+  }
+
+  return { email, password };
+}
 
 async function createAdminAccount() {
+  let prisma;
   try {
-    const email = 'admin@123.com';
-    const password = 'Khoa1234';
+    const { email, password } = getAdminSeedCredentials();
     const role = 'admin';
+
+    const { PrismaClient } = require('@prisma/client');
+    prisma = new PrismaClient();
 
     // Check if user already exists
     const existing = await prisma.user.findUnique({
@@ -23,7 +45,7 @@ async function createAdminAccount() {
     }
 
     // Hash password
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     // Create admin user
     const user = await prisma.user.create({
@@ -46,18 +68,23 @@ async function createAdminAccount() {
     console.log('✅ Admin account created successfully!');
     console.log('');
     console.log('📧 Email:', email);
-    console.log('🔑 Password:', password);
     console.log('👤 Role:', role);
     console.log('🆔 User ID:', user.id.toString());
     console.log('');
     console.log('🔐 You can now login at: http://localhost:5000/api/auth/login');
 
   } catch (error) {
-    console.error('❌ Error creating admin account:', error);
+    console.error('❌ Error creating admin account:', error.message || error);
     process.exit(1);
   } finally {
-    await prisma.$disconnect();
+    if (prisma) {
+      await prisma.$disconnect();
+    }
   }
 }
 
-createAdminAccount();
+if (require.main === module) {
+  createAdminAccount();
+}
+
+module.exports = { getAdminSeedCredentials, createAdminAccount };

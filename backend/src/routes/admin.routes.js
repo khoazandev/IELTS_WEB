@@ -20,8 +20,9 @@ const aiController = new AIEvaluationController();
 const speakingContentController = new SpeakingContentController();
 const badgeController = new BadgeManagementController();
 
-// All admin routes require authentication and admin role
+// Content & analytics routes allow admin and instructor; sensitive system/user mutations require admin only
 const adminOnly = [authMiddleware, roleMiddleware(["admin", "instructor"])];
+const superAdminOnly = [authMiddleware, roleMiddleware(["admin"])];
 
 // ========== Dashboard ==========
 router.get("/dashboard/stats", adminOnly, (req, res, next) =>
@@ -32,25 +33,25 @@ router.get("/dashboard/charts", adminOnly, (req, res, next) =>
 );
 
 // ========== User Management ==========
-router.get("/users", adminOnly, (req, res, next) =>
+router.get("/users", superAdminOnly, (req, res, next) =>
   userMgmtController.getAllUsers(req, res, next)
 );
-router.get("/users/:userId", adminOnly, (req, res, next) =>
+router.get("/users/:userId", superAdminOnly, (req, res, next) =>
   userMgmtController.getUserDetail(req, res, next)
 );
-router.post("/users", adminOnly, (req, res, next) =>
+router.post("/users", superAdminOnly, (req, res, next) =>
   userMgmtController.createUser(req, res, next)
 );
-router.patch("/users/:userId", adminOnly, (req, res, next) =>
+router.patch("/users/:userId", superAdminOnly, (req, res, next) =>
   userMgmtController.updateUser(req, res, next)
 );
-router.patch("/users/:userId/status", adminOnly, (req, res, next) =>
+router.patch("/users/:userId/status", superAdminOnly, (req, res, next) =>
   userMgmtController.updateUserStatus(req, res, next)
 );
-router.delete("/users/:userId", adminOnly, (req, res, next) =>
+router.delete("/users/:userId", superAdminOnly, (req, res, next) =>
   userMgmtController.deleteUser(req, res, next)
 );
-router.get("/users/:userId/activity", adminOnly, (req, res, next) =>
+router.get("/users/:userId/activity", superAdminOnly, (req, res, next) =>
   userMgmtController.getUserActivity(req, res, next)
 );
 
@@ -112,10 +113,10 @@ router.get("/ai/usage", adminOnly, (req, res, next) =>
 router.get("/ai/evaluations", adminOnly, (req, res, next) =>
   aiController.getEvaluations(req, res, next)
 );
-router.post("/ai/reprocess/:attemptId", adminOnly, (req, res, next) =>
+router.post("/ai/reprocess/:attemptId", superAdminOnly, (req, res, next) =>
   aiController.reprocess(req, res, next)
 );
-router.get("/ai/config", adminOnly, (req, res, next) =>
+router.get("/ai/config", superAdminOnly, (req, res, next) =>
   aiController.getConfig(req, res, next)
 );
 
@@ -137,8 +138,10 @@ router.post("/badges/award", adminOnly, (req, res, next) =>
 );
 
 // ========== PDF Import (Development Tools) ==========
-router.get("/pdf/debug", adminOnly, debugPDFStructure);
-router.get("/pdf/analyze", adminOnly, analyzePDFContent);
-router.post("/pdf/import", adminOnly, importPDFToDatabase);
+if (process.env.NODE_ENV !== "production") {
+  router.get("/pdf/debug", superAdminOnly, debugPDFStructure);
+  router.get("/pdf/analyze", superAdminOnly, analyzePDFContent);
+  router.post("/pdf/import", superAdminOnly, importPDFToDatabase);
+}
 
 module.exports = router;

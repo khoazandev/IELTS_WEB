@@ -94,7 +94,7 @@ npx vitest
 
 ## 🐛 Reporting Bugs
 
-Use the [Bug Report template](https://github.com/khoazanay/ielts-web/issues/new?template=bug_report.md) and include:
+Use the [Bug Report template](https://github.com/khoazandev/IELTS_WEB/issues/new?template=bug_report.md) and include:
 - Steps to reproduce
 - Expected vs actual behavior
 - Browser/OS info
@@ -102,7 +102,7 @@ Use the [Bug Report template](https://github.com/khoazanay/ielts-web/issues/new?
 
 ## 💡 Suggesting Features
 
-Use the [Feature Request template](https://github.com/khoazanay/ielts-web/issues/new?template=feature_request.md).
+Use the [Feature Request template](https://github.com/khoazandev/IELTS_WEB/issues/new?template=feature_request.md).
 
 ## 📄 License
 

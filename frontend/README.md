@@ -95,7 +95,7 @@ ielts-web/
 
 ```bash
 # Clone the repository
-git clone https://github.com/khoazanay/ielts-web.git
+git clone https://github.com/khoazandev/IELTS_WEB.git
 cd ielts-web
 
 # Install dependencies
@@ -140,7 +140,7 @@ The build output is a static `dist/` folder. Deploy it to any static hosting pro
 
 ### Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/khoazanay/ielts-web)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/khoazandev/IELTS_WEB)
 
 SPA rewrites are configured in `vercel.json`.
 

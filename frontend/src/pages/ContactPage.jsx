@@ -1,14 +1,22 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Mail, MessageSquare, Send, MapPin, Clock } from 'lucide-react'
 
 export const ContactPage = () => {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
   const [sent, setSent] = useState(false)
+  const timeoutRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    }
+  }, [])
 
   const handleSubmit = (e) => {
     e.preventDefault()
     setSent(true)
-    setTimeout(() => setSent(false), 3000)
+    if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    timeoutRef.current = setTimeout(() => setSent(false), 3000)
     setForm({ name: '', email: '', message: '' })
   }
 
@@ -33,9 +41,9 @@ export const ContactPage = () => {
           {/* ─── Info ──────────────────────── */}
           <div className="md:col-span-2 space-y-5">
             {[
-              { icon, title: 'Email', value: 'support@ieltsweb.com' },
-              { icon, title: 'Location', value: 'Available worldwide, online' },
-              { icon, title: 'Response', value: 'Within 24 hours' },
+              { icon: Mail, title: 'Email', value: 'support@ieltsweb.com' },
+              { icon: MapPin, title: 'Location', value: 'Available worldwide, online' },
+              { icon: Clock, title: 'Response', value: 'Within 24 hours' },
             ].map((info, i) => (
               <div
                 key={i}

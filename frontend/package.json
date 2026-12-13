@@ -16,12 +16,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/khoazanay/ielts-web.git"
+    "url": "https://github.com/khoazandev/IELTS_WEB.git"
   },
   "bugs": {
-    "url": "https://github.com/khoazanay/ielts-web/issues"
+    "url": "https://github.com/khoazandev/IELTS_WEB/issues"
   },
-  "homepage": "https://github.com/khoazanay/ielts-web#readme",
+  "homepage": "https://github.com/khoazandev/IELTS_WEB#readme",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -35,28 +35,28 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "axios": "^1.6.2",
+    "axios": "^1.22.0",
     "clsx": "^2.0.0",
     "lucide-react": "^0.294.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.20.0",
+    "react-router-dom": "^7.18.7",
     "zustand": "^4.4.7"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.1.5",
     "@testing-library/react": "^14.1.2",
-    "@vitejs/plugin-react": "^4.2.1",
-    "@vitest/coverage-v8": "^1.1.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.4.16",
     "eslint": "^8.55.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
-    "jsdom": "^23.0.1",
+    "jsdom": "^25.0.1",
     "postcss": "^8.4.32",
     "prettier": "^3.1.1",
     "tailwindcss": "^3.3.6",
-    "vite": "^5.0.8",
-    "vitest": "^1.1.0"
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
   }
 }

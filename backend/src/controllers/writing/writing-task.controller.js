@@ -7,7 +7,10 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 const { z } = require("zod");
 
 const taskIdSchema = z.object({
-  taskId: z.string().transform((val) => BigInt(val)),
+  taskId: z
+    .string()
+    .regex(/^\d+$/, "Task ID must be numeric")
+    .transform((val) => BigInt(val)),
 });
 
 class WritingTaskController {
@@ -56,8 +59,8 @@ class WritingTaskController {
   getTasks = catchAsync(async (req, res, next) => {
     const { page = "1", limit = "10", taskType } = req.query;
 
-    const pageNum = parseInt(page);
-    const limitNum = parseInt(limit);
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
     const where = taskType ? { taskType: taskType } : {};
@@ -77,7 +80,10 @@ class WritingTaskController {
         tasks.map((task) => ({
           id: Number(task.id),
           taskType: task.taskType,
-          prompt: task.prompt.substring(0, 100) + "...", // Truncate for list view
+          prompt:
+            task.prompt.length > 100
+              ? task.prompt.substring(0, 100) + "..."
+              : task.prompt,
           imageUrl: task.imageUrl,
         })),
         pageNum,

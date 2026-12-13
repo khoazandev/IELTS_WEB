@@ -12,11 +12,11 @@ const submissionController = new WritingSubmissionController();
 
 // Validation schemas
 const taskIdSchema = z.object({
-  taskId: z.string().min(1, "Task ID is required"),
+  taskId: z.string().regex(/^\d+$/, "Task ID must be a valid numeric ID"),
 });
 
 const submissionIdSchema = z.object({
-  submissionId: z.string().min(1, "Submission ID is required"),
+  submissionId: z.string().regex(/^\d+$/, "Submission ID must be a valid numeric ID"),
 });
 
 // Public routes

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Star, Apple, PlayCircle, Shield, Zap, TrendingUp, ArrowRight, Sparkles } from 'lucide-react';
+import { Star, PlayCircle, Shield, Zap, TrendingUp, ArrowRight, Sparkles } from 'lucide-react';
 
 const skills = [
   { label: 'Listening', path: '/listening', desc: 'Mock Tests with authentic British/Australian accents.', icon: PlayCircle },

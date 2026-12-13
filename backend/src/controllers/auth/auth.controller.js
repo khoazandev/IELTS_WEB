@@ -96,6 +96,16 @@ class AuthController {
       });
     }
 
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: "ACCOUNT_INACTIVE",
+          message: "Account has been deactivated",
+        },
+      });
+    }
+
     // Verify password using bcrypt
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {

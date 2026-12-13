@@ -6,7 +6,13 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class BookmarkController {
   // GET /api/bookmarks
   getAllBookmarks = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
 
     const bookmarks = await prisma.bookmark.findMany({
       where: { userId },
@@ -17,7 +23,7 @@ class BookmarkController {
       success: true,
       data: bookmarks.map((b) => ({
         id: Number(b.id),
-        questionId: Number(b.questionId),
+        questionId: b.questionId ? Number(b.questionId) : null,
         questionPrompt: b.question?.prompt || "N/A",
         note: b.note,
         createdAt: b.createdAt,
@@ -27,8 +33,21 @@ class BookmarkController {
 
   // POST /api/bookmarks
   addBookmark = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
     const { questionId, note } = req.body;
+
+    if (!questionId || !/^\d+$/.test(String(questionId))) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "VALIDATION_ERROR", message: "Valid numeric questionId is required" },
+      });
+    }
 
     const bookmark = await prisma.bookmark.create({
       data: {
@@ -38,7 +57,7 @@ class BookmarkController {
       },
     });
 
-    return res.json({
+    return res.status(201).json({
       success: true,
       message: "Thêm bookmark thành công",
       data: {
@@ -49,11 +68,30 @@ class BookmarkController {
 
   // DELETE /api/bookmarks/:bookmarkId
   removeBookmark = catchAsync(async (req, res, next) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
     const { bookmarkId } = req.params;
+    if (!/^\d+$/.test(bookmarkId)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_PARAMS", message: "Invalid bookmark ID" },
+      });
+    }
 
-    await prisma.bookmark.delete({
-      where: { id: BigInt(bookmarkId) },
+    const deleted = await prisma.bookmark.deleteMany({
+      where: { id: BigInt(bookmarkId), userId: BigInt(req.user.id) },
     });
+
+    if (deleted.count === 0) {
+      return res.status(404).json({
+        success: false,
+        error: { code: "NOT_FOUND", message: "Bookmark not found" },
+      });
+    }
 
     return res.json({
       success: true,
@@ -63,19 +101,38 @@ class BookmarkController {
 
   // PATCH /api/bookmarks/:bookmarkId
   updateBookmark = catchAsync(async (req, res, next) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
     const { bookmarkId } = req.params;
     const { note } = req.body;
+    if (!/^\d+$/.test(bookmarkId)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_PARAMS", message: "Invalid bookmark ID" },
+      });
+    }
 
-    const bookmark = await prisma.bookmark.update({
-      where: { id: BigInt(bookmarkId) },
+    const updated = await prisma.bookmark.updateMany({
+      where: { id: BigInt(bookmarkId), userId: BigInt(req.user.id) },
       data: { note },
     });
+
+    if (updated.count === 0) {
+      return res.status(404).json({
+        success: false,
+        error: { code: "NOT_FOUND", message: "Bookmark not found" },
+      });
+    }
 
     return res.json({
       success: true,
       message: "Cập nhật bookmark thành công",
       data: {
-        id: Number(bookmark.id),
+        id: Number(bookmarkId),
       },
     });
   });

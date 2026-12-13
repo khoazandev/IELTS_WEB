@@ -17,9 +17,16 @@ function loadTheme() {
 }
 
 function applyTheme(t) {
-  const root = document.documentElement
-  root.setAttribute('data-theme', t)
-  localStorage.setItem(STORAGE_KEY, t)
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement
+    root.setAttribute('data-theme', t)
+    root.classList.toggle('dark', t === 'dark')
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, t)
+  } catch {
+    /* noop */
+  }
 }
 
 const initial = loadTheme()

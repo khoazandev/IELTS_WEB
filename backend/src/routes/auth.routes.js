@@ -1,7 +1,7 @@
 // Auth routes - Authentication endpoints
 const { Router } = require("express");
 const { AuthController } = require("../controllers/auth/auth.controller");
-const { authMiddleware, AuthRequest } = require("../middlewares/auth.middleware");
+const { authMiddleware } = require("../middlewares/auth.middleware");
 const { validateBody } = require("../middlewares/validation.middleware");
 const { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } = require("../utils/validators/auth.validator");
 

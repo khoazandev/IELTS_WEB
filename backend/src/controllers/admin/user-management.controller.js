@@ -1,15 +1,16 @@
 // User Management Controller - Admin user management
 
+const bcrypt = require("bcryptjs");
 const prisma = require("../../config/database.config");
+
+const ALLOWED_ROLES = new Set(["student", "instructor", "admin"]);
 
 class AdminUserManagementController {
   // GET /api/admin/users
-  // FIXED: Removed deletedAt filter, added search/pagination
   async getAllUsers(req, res, next) {
     try {
-      console.log("⚡ [DEBUG] Executing getAllUsers - FIX VERIFIED ⚡");
-      const page = Number(req.query.page) || 1;
-      const limit = Number(req.query.limit) || 20;
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
       const skip = (page - 1) * limit;
       const search = req.query.search;
       const role = req.query.role;
@@ -75,6 +76,23 @@ class AdminUserManagementController {
       const { userId } = req.params;
       const { role } = req.body;
 
+      if (!/^\d+$/.test(userId)) {
+        return res.status(400).json({
+          success: false,
+          error: { code: "INVALID_PARAMS", message: "Invalid user ID" },
+        });
+      }
+
+      if (!ALLOWED_ROLES.has(role)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `Invalid role. Allowed: ${Array.from(ALLOWED_ROLES).join(", ")}`,
+          },
+        });
+      }
+
       const user = await prisma.user.update({
         where: { id: BigInt(userId) },
         data: { role },
@@ -98,6 +116,13 @@ class AdminUserManagementController {
     try {
       const { userId } = req.params;
       const { isActive } = req.body;
+
+      if (!/^\d+$/.test(userId) || typeof isActive !== "boolean") {
+        return res.status(400).json({
+          success: false,
+          error: { code: "VALIDATION_ERROR", message: "Valid userId and boolean isActive are required" },
+        });
+      }
 
       const user = await prisma.user.update({
         where: { id: BigInt(userId) },
@@ -164,10 +189,35 @@ class AdminUserManagementController {
   // POST /api/admin/users
   async createUser(req, res, next) {
     try {
-      const { email, password, role, fullName } = req.body;
-      const bcrypt = require("bcryptjs");
-      
-      const passwordHash = await bcrypt.hash(password, 10);
+      const { email, password, role = "student", fullName } = req.body;
+
+      if (
+        typeof email !== "string" ||
+        !email.includes("@") ||
+        typeof password !== "string" ||
+        password.length < 8 ||
+        password.length > 72
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Valid email and password (8-72 chars) are required",
+          },
+        });
+      }
+
+      if (!ALLOWED_ROLES.has(role)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `Invalid role. Allowed: ${Array.from(ALLOWED_ROLES).join(", ")}`,
+          },
+        });
+      }
+
+      const passwordHash = await bcrypt.hash(password, 12);
 
       const user = await prisma.user.create({
         data: {

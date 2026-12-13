@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "test": "node --test tests/security-regression.test.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
@@ -24,24 +25,24 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.954.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@google/generative-ai": "^0.24.1",
     "@prisma/client": "^6.1.0",
     "@prisma/extension-accelerate": "^2.0.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "express": "^4.21.1",
-    "express-rate-limit": "^7.4.1",
+    "express": "^4.22.3",
+    "express-rate-limit": "^7.5.1",
     "helmet": "^8.0.0",
-    "jsonwebtoken": "^9.0.2",
-    "morgan": "^1.10.0",
-    "multer": "^2.0.0-rc.4",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "axios": "^1.13.2",
+    "axios": "^1.22.0",
     "form-data": "^4.0.5",
     "nodemon": "^3.1.7",
     "prisma": "^6.1.0"

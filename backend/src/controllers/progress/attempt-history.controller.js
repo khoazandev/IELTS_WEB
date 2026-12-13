@@ -6,7 +6,13 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class AttemptHistoryController {
   // GET /api/progress/history
   getHistory = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
 
     const attempts = await prisma.testAttempt.findMany({
       where: { userId },

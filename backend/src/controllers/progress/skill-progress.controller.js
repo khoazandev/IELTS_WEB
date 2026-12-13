@@ -6,19 +6,28 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class SkillProgressController {
   // GET /api/progress/overview
   getOverview = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
 
-    const attempts = await prisma.testAttempt.findMany({
-      where: { userId },
-      include: { test: true },
-      orderBy: { startedAt: "desc" },
-      take: 10,
-    });
+    const [attempts, totalAttempts] = await Promise.all([
+      prisma.testAttempt.findMany({
+        where: { userId },
+        include: { test: true },
+        orderBy: { startedAt: "desc" },
+        take: 10,
+      }),
+      prisma.testAttempt.count({ where: { userId } }),
+    ]);
 
     return res.json({
       success: true,
       data: {
-        totalAttempts: attempts.length,
+        totalAttempts,
         recentAttempts: attempts.map((a) => ({
           id: Number(a.id),
           testTitle: a.test.title,

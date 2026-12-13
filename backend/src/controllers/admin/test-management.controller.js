@@ -6,15 +6,15 @@ class TestManagementController {
   // GET /api/admin/tests
   async getAllTests(req, res, next) {
     try {
-      const page = Number(req.query.page) || 1;
-      let limit = Number(req.query.limit) || 20;
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      let limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
       
-      // If limit is 0 or 'all', fetch all records (take)
+      // If limit is 0 or 'all', cap at 500 to prevent unbounded memory dumps
       if (req.query.limit === '0' || req.query.limit === 'all') {
-        limit = 0; // Represents 'all' for internal logic
+        limit = 500;
       }
 
-      const skip = limit > 0 ? (page - 1) * limit : 0;
+      const skip = (page - 1) * limit;
       const search = req.query.search;
       const level = req.query.level; 
 

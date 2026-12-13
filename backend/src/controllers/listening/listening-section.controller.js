@@ -51,8 +51,21 @@ class ListeningSectionController {
 
   // POST /api/listening/attempts/start
   startAttempt = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
     const { testId } = req.body;
+
+    if (!testId || !/^\d+$/.test(String(testId))) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "VALIDATION_ERROR", message: "Valid numeric testId is required" },
+      });
+    }
 
     const attempt = await prisma.testAttempt.create({
       data: {
@@ -64,7 +77,7 @@ class ListeningSectionController {
       },
     });
 
-    return res.json({
+    return res.status(201).json({
       success: true,
       message: "Bắt đầu làm bài listening",
       data: {
@@ -76,20 +89,39 @@ class ListeningSectionController {
 
   // POST /api/listening/attempts/:attemptId/submit
   submitAttempt = catchAsync(async (req, res, next) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
     const { attemptId } = req.params;
-    const { answers } = req.body;
+    if (!/^\d+$/.test(attemptId)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_PARAMS", message: "Invalid attempt ID" },
+      });
+    }
+
+    const existing = await prisma.testAttempt.findFirst({
+      where: { id: BigInt(attemptId), userId: BigInt(req.user.id) },
+    });
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        error: { code: "NOT_FOUND", message: "Không tìm thấy attempt" },
+      });
+    }
 
     // Update attempt status
     const attempt = await prisma.testAttempt.update({
-      where: { id: BigInt(attemptId) },
+      where: { id: existing.id },
       data: {
         status: "completed",
         completedAt: new Date(),
       },
     });
-
-    // TODO: Calculate score based on answers
-    console.log("Answers received:", answers);
 
     return res.json({
       success: true,
@@ -103,13 +135,22 @@ class ListeningSectionController {
 
   // GET /api/listening/attempts/:attemptId/result
   getResult = catchAsync(async (req, res, next) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
     const { attemptId } = req.params;
+    if (!/^\d+$/.test(attemptId)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_PARAMS", message: "Invalid attempt ID" },
+      });
+    }
 
-    const attempt = await prisma.testAttempt.findUnique({
-      where: { id: BigInt(attemptId) },
-      include: {
-        test: true,
-      },
+    const attempt = await prisma.testAttempt.findFirst({
+      where: { id: BigInt(attemptId), userId: BigInt(req.user.id) },
     });
 
     if (!attempt) {

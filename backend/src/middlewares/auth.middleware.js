@@ -29,13 +29,24 @@ const authMiddleware = async (
     // Verify JWT token
     const decoded = jwt.verify(token, jwtConfig.accessTokenSecret);
 
-    // Fetch user from database to ensure they still exist
+    if (!decoded?.userId || !/^\d+$/.test(String(decoded.userId))) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: "INVALID_TOKEN",
+          message: "Invalid access token",
+        },
+      });
+    }
+
+    // Fetch user from database to ensure they still exist and are active
     const user = await prisma.user.findUnique({
       where: { id: BigInt(decoded.userId) },
       select: {
         id: true,
         email: true,
         role: true,
+        isActive: true,
       },
     });
 
@@ -45,6 +56,16 @@ const authMiddleware = async (
         error: {
           code: "USER_NOT_FOUND",
           message: "User not found",
+        },
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: "ACCOUNT_INACTIVE",
+          message: "Account has been deactivated",
         },
       });
     }

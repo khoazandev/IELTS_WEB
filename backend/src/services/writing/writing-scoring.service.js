@@ -1,18 +1,10 @@
 // Writing Scoring Service - IELTS Writing evaluation using Gemini
 const { GoogleGenerativeAI } = require("@google/generative-ai");
-const { geminiConfig } = require("../../config/gemini.config");
-
-
-
-
-
-
+const { geminiConfig, geminiKeyManager } = require("../../config/gemini.config");
 
 class WritingScoringService {
-  genAI;
-
-  constructor() {
-    this.genAI = new GoogleGenerativeAI(geminiConfig.apiKey);
+  getClient() {
+    return new GoogleGenerativeAI(geminiConfig.apiKey);
   }
 
   /**
@@ -27,11 +19,12 @@ class WritingScoringService {
     taskType,
     promptText
   ) {
-    const maxRetries = 3;
+    const maxRetries = Math.max(1, geminiKeyManager.keys.length);
     let lastError;
 
     // Word count validation
-    const wordCount = content.trim().split(/\s+/).length;
+    const trimmedContent = typeof content === "string" ? content.trim() : "";
+    const wordCount = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
     const minWords = taskType === "task1" ? 150 : 250;
 
     if (wordCount < minWords) {
@@ -40,7 +33,7 @@ class WritingScoringService {
 
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
-        const model = this.genAI.getGenerativeModel({
+        const model = this.getClient().getGenerativeModel({
           model: geminiConfig.scoringModel,
           generationConfig: {
             temperature: geminiConfig.temperature,
@@ -51,7 +44,7 @@ class WritingScoringService {
         });
 
         const prompt = this.buildScoringPrompt(
-          content,
+          trimmedContent,
           taskType,
           promptText,
           wordCount
@@ -59,7 +52,7 @@ class WritingScoringService {
         const result = await model.generateContent(prompt);
         let response = result.response.text();
 
-        // Parse JSON response (same robust parsing)
+        // Parse JSON response
         try {
           response = response
             .trim()
@@ -67,33 +60,44 @@ class WritingScoringService {
             .replace(/^```\s*/i, "")
             .replace(/\s*```$/i, "");
 
-          response = response.replace(/\\"/g, '"');
-          response = response.replace(/"\\s*:\\s*"([^"]*)\\n([^"]*)"/g, '": "$1 $2"');
+          let parsed;
+          try {
+            parsed = JSON.parse(response);
+          } catch {
+            // Fallback repair only if strict JSON.parse failed
+            let repaired = response.replace(/"\s*:\s*"([^"]*)\n([^"]*)"/g, '": "$1 $2"');
+            if (!repaired.endsWith("}")) {
+              const openBraces = (repaired.match(/{/g) || []).length;
+              const closeBraces = (repaired.match(/}/g) || []).length;
+              const openBrackets = (repaired.match(/\[/g) || []).length;
+              const closeBrackets = (repaired.match(/\]/g) || []).length;
 
-          // Fix truncated JSON
-          if (!response.endsWith("}")) {
-            const openBraces = (response.match(/{/g) || []).length;
-            const closeBraces = (response.match(/}/g) || []).length;
-            const openBrackets = (response.match(/\[/g) || []).length;
-            const closeBrackets = (response.match(/\]/g) || []).length;
-
-            if ((response.match(/"/g) || []).length % 2 !== 0) {
-              response += '"';
+              if ((repaired.match(/"/g) || []).length % 2 !== 0) {
+                repaired += '"';
+              }
+              for (let i = 0; i < openBrackets - closeBrackets; i++) {
+                repaired += "]";
+              }
+              for (let i = 0; i < openBraces - closeBraces; i++) {
+                repaired += "}";
+              }
             }
-            for (let i = 0; i < openBrackets - closeBrackets; i++) {
-              response += "]";
-            }
-            for (let i = 0; i < openBraces - closeBraces; i++) {
-              response += "}";
-            }
+            parsed = JSON.parse(repaired);
           }
 
-          const parsed = JSON.parse(response);
+          if (
+            !parsed?.scores ||
+            typeof parsed.scores.overall !== "number" ||
+            !Number.isFinite(parsed.scores.overall)
+          ) {
+            throw new Error("Invalid evaluation payload: missing numeric scores.overall");
+          }
+          parsed.scores.overall = Math.min(
+            9,
+            Math.max(0, Math.round(parsed.scores.overall * 2) / 2)
+          );
 
           // Record successful usage
-          const { geminiKeyManager } = await import(
-            "../../config/gemini.config"
-          );
           geminiKeyManager.recordUsage();
 
           return parsed;
@@ -108,21 +112,18 @@ class WritingScoringService {
 
         // Check if quota error (429)
         if (
+          error.status === 429 ||
           error.message?.includes("429") ||
-          error.message?.includes("quota")
+          error.message?.includes("quota") ||
+          error.message?.includes("RESOURCE_EXHAUSTED")
         ) {
           console.log(
             `⚠️  Quota exceeded on attempt ${attempt + 1}/${maxRetries}`
           );
 
           // Try rotating to next key
-          const { geminiKeyManager } = await import(
-            "../../config/gemini.config"
-          );
           if (geminiKeyManager.hasMultipleKeys()) {
             geminiKeyManager.rotateToNextKey();
-            // Recreate genAI with new key
-            this.genAI = new GoogleGenerativeAI(geminiConfig.apiKey);
             console.log("🔄 Retrying with next API key...");
             continue; // Retry with new key
           }

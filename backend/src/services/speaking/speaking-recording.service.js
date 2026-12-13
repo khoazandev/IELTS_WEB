@@ -48,6 +48,36 @@ class SpeakingRecordingService {
     audioFile,
     userId
   ) {
+    // Validate record, ownership, and prompt BEFORE uploading to R2 or spending AI quota
+    const record = await prisma.speakingRecord.findUnique({
+      where: { id: recordId },
+      include: {
+        testAttempt: { select: { userId: true } },
+        speakingPrompt: { include: { topic: true } },
+      },
+    });
+
+    if (!record) {
+      const err = new Error("Speaking recording not found");
+      err.statusCode = 404;
+      err.code = "NOT_FOUND";
+      throw err;
+    }
+
+    if (record.testAttempt.userId !== BigInt(userId)) {
+      const err = new Error("You do not have permission to upload to this recording");
+      err.statusCode = 403;
+      err.code = "FORBIDDEN";
+      throw err;
+    }
+
+    if (!record.speakingPrompt) {
+      const err = new Error("Speaking prompt not found");
+      err.statusCode = 400;
+      err.code = "PROMPT_NOT_FOUND";
+      throw err;
+    }
+
     try {
       // Step 1: Upload to R2
       const audioUrl = await this.r2Service.uploadAudio(audioFile, userId);
@@ -56,33 +86,25 @@ class SpeakingRecordingService {
         data: { audioUrl, status: "transcribing" },
       });
 
-      // Step 2: Transcribe audio
+      // Step 2: Transcribe audio directly from uploaded buffer
       const transcript = await this.transcriptionService.transcribeAudio(
-        audioUrl
+        audioUrl,
+        audioFile.buffer,
+        audioFile.mimetype
       );
       await prisma.speakingRecord.update({
         where: { id: recordId },
         data: { transcript, status: "scoring" },
       });
 
-      // Step 3: Get prompt details for scoring context
-      const record = await prisma.speakingRecord.findUnique({
-        where: { id: recordId },
-        include: { speakingPrompt: { include: { topic: true } } },
-      });
-
-      if (!record?.speakingPrompt) {
-        throw new Error("Speaking prompt not found");
-      }
-
-      // Step 4: Score using Gemini
+      // Step 3: Score using Gemini
       const evaluation = await this.scoringService.evaluateSpeaking(
         transcript,
         record.speakingPrompt.topic.part,
         record.speakingPrompt.questionText
       );
 
-      // Step 5: Save results
+      // Step 4: Save results
       await prisma.speakingRecord.update({
         where: { id: recordId },
         data: {
@@ -94,15 +116,18 @@ class SpeakingRecordingService {
         },
       });
     } catch (error) {
-      // Handle errors gracefully
-      await prisma.speakingRecord.update({
-        where: { id: recordId },
-        data: {
-          status: "failed",
-          errorMessage:
-            error instanceof Error ? error.message : "Unknown error",
-        },
-      });
+      // Handle errors gracefully without masking the original failure
+      try {
+        await prisma.speakingRecord.update({
+          where: { id: recordId },
+          data: {
+            status: "failed",
+            errorMessage: "Failed to process speaking recording",
+          },
+        });
+      } catch (updateErr) {
+        console.error("Failed to persist speaking record error state:", updateErr);
+      }
       throw error;
     }
   }
@@ -116,6 +141,7 @@ class SpeakingRecordingService {
     return prisma.speakingRecord.findUnique({
       where: { id: recordingId },
       include: {
+        testAttempt: { select: { userId: true } },
         speakingPrompt: {
           include: { topic: true },
         },

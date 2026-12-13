@@ -6,7 +6,13 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class UserProgressController {
   // GET /api/users/progress
   getProgress = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
 
     // Get all test attempts
     const attempts = await prisma.testAttempt.findMany({
@@ -117,8 +123,14 @@ class UserProgressController {
 
   // GET /api/users/attempts/recent?limit=10
   getRecentAttempts = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
-    const limit = parseInt(req.query.limit) || 10;
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
 
     const attempts = await prisma.testAttempt.findMany({
       where: { userId },
@@ -171,8 +183,20 @@ class UserProgressController {
 
   // GET /api/users/progress/skills/:skillId
   getSkillProgress = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
-    const skillId = parseInt(req.params.skillId);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
+    const skillId = parseInt(req.params.skillId, 10);
+    if (!Number.isInteger(skillId) || skillId <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: { code: "INVALID_PARAMS", message: "Invalid skill ID" },
+      });
+    }
 
     // Get skill info
     const skill = await prisma.skill.findUnique({
@@ -230,7 +254,9 @@ class UserProgressController {
       const firstScore = Number(
         scoresWithValues[scoresWithValues.length - 1].totalScore
       );
-      improvement = ((latestScore - firstScore) / firstScore) * 100;
+      if (firstScore > 0) {
+        improvement = ((latestScore - firstScore) / firstScore) * 100;
+      }
     }
 
     // Get score history
@@ -260,15 +286,27 @@ class UserProgressController {
 
   // GET /api/users/attempts?page=1&limit=20&skillId=2
   getAttempts = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const skillId = req.query.skillId
-      ? parseInt(req.query.skillId)
+      ? parseInt(req.query.skillId, 10)
       : undefined;
 
     const where = { userId };
-    if (skillId) {
+    if (skillId !== undefined) {
+      if (!Number.isInteger(skillId) || skillId <= 0) {
+        return res.status(400).json({
+          success: false,
+          error: { code: "INVALID_QUERY", message: "Invalid skillId" },
+        });
+      }
       where.skillId = skillId;
     }
 

@@ -12,8 +12,15 @@ class SpeakingContentController {
       const { part } = req.query;
       
       const where = {};
-      if (part) {
-        where.part = parseInt(part);
+      if (part !== undefined) {
+        const parsedPart = parseInt(part, 10);
+        if (![1, 2, 3].includes(parsedPart)) {
+          return res.status(400).json({
+            success: false,
+            error: { code: "INVALID_QUERY", message: "Part must be 1, 2, or 3" },
+          });
+        }
+        where.part = parsedPart;
       }
 
       const topics = await prisma.speakingTopic.findMany({

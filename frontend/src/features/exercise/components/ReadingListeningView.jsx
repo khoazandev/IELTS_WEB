@@ -10,25 +10,29 @@ export const ReadingListeningView = ({ exercise, c, submitted, onSubmit }) => {
     setAnswers(prev => ({ ...prev, [qId]: value }))
   }, [])
 
+  const questions = exercise.questions || []
+  const hasAnyAnswer = Object.values(answers).some(val => String(val).trim().length > 0)
+
   const checkAnswers = () => {
-    if (exercise.questions.length === 0) return
+    if (questions.length === 0) return
     let correct = 0
-    exercise.questions.forEach(q => {
+    questions.forEach(q => {
       const userAns = (answers[q.id] ?? '').trim().toLowerCase()
       const expected = String(q.correctAnswer).trim().toLowerCase()
       if (userAns === expected) correct++
     })
-    const pct = Math.round((correct / exercise.questions.length) * 100)
+    const pct = Math.round((correct / questions.length) * 100)
     setScore(pct)
     onSubmit(pct)
   }
 
   const renderQuestion = (q, idx) => {
-    const isCorrect = submitted && (answers[q.id] ?? '').trim().toLowerCase() === String(q.correctAnswer).trim().toLowerCase()
+    const normalizedExpected = String(q.correctAnswer).trim().toLowerCase()
+    const isCorrect = submitted && (answers[q.id] ?? '').trim().toLowerCase() === normalizedExpected
     const isWrong = submitted && !isCorrect
 
     return (
-      <div key={q.id} className={`glass p-5 transition-all ${submitted ? (isCorrect ? 'ring-1 ring-emerald-500/50' : 'ring-1 ring-rose-500/50') : ''}`}>
+      <div key={q.id} className={`glass-panel bg-slate-900/70 border-white/10 p-5 transition-all ${submitted ? (isCorrect ? 'ring-1 ring-emerald-500/50' : 'ring-1 ring-rose-500/50') : ''}`}>
         <p className="text-white font-medium mb-3">
           <span className={`inline-block w-7 h-7 text-center leading-7 rounded-lg mr-2 text-sm font-bold bg-gradient-to-br ${c.gradient} text-white`}>
             {idx + 1}
@@ -40,15 +44,17 @@ export const ReadingListeningView = ({ exercise, c, submitted, onSubmit }) => {
           <div className="space-y-2 ml-9">
             {q.options.map(opt => {
               const selected = answers[q.id] === opt
+              const isOptionCorrect = opt.trim().toLowerCase() === normalizedExpected
               return (
                 <button
+                  type="button"
                   key={opt}
                   disabled={submitted}
                   onClick={() => setAnswer(q.id, opt)}
                   className={`w-full text-left px-4 py-2.5 rounded-lg text-sm transition-all duration-200
                     ${selected ? `bg-gradient-to-r ${c.gradient} text-white shadow-lg` : 'bg-white/5 text-gray-300 hover:bg-white/10'}
-                    ${submitted && opt === String(q.correctAnswer) ? 'ring-2 ring-emerald-500 bg-emerald-500/20 text-emerald-300' : ''}
-                    ${submitted && selected && opt !== String(q.correctAnswer) ? 'ring-2 ring-rose-500 bg-rose-500/20 text-rose-300' : ''}
+                    ${submitted && isOptionCorrect ? 'ring-2 ring-emerald-500 bg-emerald-500/20 text-emerald-300' : ''}
+                    ${submitted && selected && !isOptionCorrect ? 'ring-2 ring-rose-500 bg-rose-500/20 text-rose-300' : ''}
                   `}
                 >
                   {opt}
@@ -62,6 +68,7 @@ export const ReadingListeningView = ({ exercise, c, submitted, onSubmit }) => {
           <div className="ml-9">
             <input
               type="text"
+              aria-label={`Answer for question ${idx + 1}`}
               disabled={submitted}
               value={answers[q.id] ?? ''}
               onChange={e => setAnswer(q.id, e.target.value)}
@@ -81,15 +88,17 @@ export const ReadingListeningView = ({ exercise, c, submitted, onSubmit }) => {
           <div className="flex gap-2 ml-9">
             {(q.type === 'true-false' ? ['True', 'False'] : ['True', 'False', 'Not Given']).map(opt => {
               const selected = answers[q.id] === opt
+              const isOptionCorrect = opt.trim().toLowerCase() === normalizedExpected
               return (
                 <button
+                  type="button"
                   key={opt}
                   disabled={submitted}
                   onClick={() => setAnswer(q.id, opt)}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-all
                     ${selected ? `bg-gradient-to-r ${c.gradient} text-white` : 'bg-white/5 text-gray-300 hover:bg-white/10'}
-                    ${submitted && opt === String(q.correctAnswer) ? 'ring-2 ring-emerald-500' : ''}
-                    ${submitted && selected && opt !== String(q.correctAnswer) ? 'ring-2 ring-rose-500' : ''}
+                    ${submitted && isOptionCorrect ? 'ring-2 ring-emerald-500' : ''}
+                    ${submitted && selected && !isOptionCorrect ? 'ring-2 ring-rose-500' : ''}
                   `}
                 >
                   {opt}
@@ -115,31 +124,32 @@ export const ReadingListeningView = ({ exercise, c, submitted, onSubmit }) => {
       {/* Passage toggle */}
       {exercise.passage && (
         <div>
-          <button onClick={() => setShowPassage(p => !p)} className={`flex items-center gap-2 text-sm font-medium ${c.text} mb-3`}>
+          <button type="button" onClick={() => setShowPassage(p => !p)} className={`flex items-center gap-2 text-sm font-medium ${c.text} mb-3`}>
             {showPassage ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             {showPassage ? 'Hide' : 'Show'} {exercise.type === 'listening' ? 'Transcript' : 'Passage'}
           </button>
           {showPassage && (
-            <div className="glass p-5 max-h-72 overflow-y-auto text-sm text-gray-300 leading-relaxed whitespace-pre-line scrollbar-thin">
+            <div className="glass-panel bg-slate-900/70 border-white/10 p-5 max-h-72 overflow-y-auto text-sm text-gray-300 leading-relaxed whitespace-pre-line scrollbar-thin">
               {exercise.passage}
             </div>
           )}
         </div>
       )}
       {/* Questions */}
-      <div className="space-y-4">{exercise.questions.map((q, i) => renderQuestion(q, i))}</div>
+      <div className="space-y-4">{questions.map((q, i) => renderQuestion(q, i))}</div>
       
       {/* Submit / Score */}
       {!submitted ? (
         <button
+          type="button"
           onClick={checkAnswers}
-          disabled={Object.keys(answers).length === 0}
+          disabled={!hasAnyAnswer}
           className={`w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-r ${c.gradient} hover:shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed`}
         >
           Submit Answers
         </button>
       ) : (
-        <div className="glass p-6 text-center">
+        <div className="glass-panel bg-slate-900/70 border-white/10 p-6 text-center">
           <p className="text-3xl font-display font-bold text-white mb-1">{score}%</p>
           <p className="text-gray-400 text-sm">
             {score >= 80 ? 'Excellent work! 🎉' : score >= 60 ? 'Good effort — keep practising!' : 'Review the passage and try again.'}

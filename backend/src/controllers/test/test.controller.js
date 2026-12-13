@@ -6,48 +6,51 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class TestController {
   // GET /api/tests
   getAllTests = catchAsync(async (req, res, next) => {
-    const { type, difficulty, skillId, page = "1", limit = "10" } = req.query;
+    const { level, difficulty, skillId, page = "1", limit = "10" } = req.query;
 
-    const where = {};
-    if (type) where.type = type;
-    if (difficulty) where.difficulty = difficulty;
+    const where = { isActive: true };
+    if (level || difficulty) where.level = level || difficulty;
 
     // Filter by skillId - tests that have sections with this skill
-    if (skillId) {
+    if (skillId !== undefined) {
+      const parsedSkillId = Number(skillId);
+      if (!Number.isInteger(parsedSkillId) || parsedSkillId <= 0) {
+        return res.status(400).json({
+          success: false,
+          error: { code: "INVALID_QUERY", message: "Invalid skillId" },
+        });
+      }
       where.testSections = {
         some: {
-          skillId: Number(skillId),
+          skillId: parsedSkillId,
         },
       };
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+    const skip = (pageNum - 1) * limitNum;
 
     const [tests, total] = await Promise.all([
       prisma.test.findMany({
         where,
         skip,
-        take: Number(limit),
+        take: limitNum,
         include: { testSections: true },
         orderBy: { createdAt: "desc" },
       }),
       prisma.test.count({ where }),
     ]);
 
-    // Disable cache for debugging
-    res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    res.set("Pragma", "no-cache");
-    res.set("Expires", "0");
-
     return res.json({
       success: true,
       data: {
         tests,
         pagination: {
-          page: Number(page),
-          limit: Number(limit),
+          page: pageNum,
+          limit: limitNum,
           total,
-          totalPages: Math.ceil(total / Number(limit)),
+          totalPages: Math.ceil(total / limitNum),
         },
       },
     });
@@ -68,7 +71,11 @@ class TestController {
             questionGroups: {
               include: {
                 questions: {
-                  include: { questionOptions: true },
+                  include: {
+                    questionOptions: {
+                      select: { id: true, optionKey: true, content: true },
+                    },
+                  },
                 },
               },
             },
@@ -101,7 +108,9 @@ class TestController {
           include: {
             questions: {
               include: {
-                questionOptions: true,
+                questionOptions: {
+                  select: { id: true, optionKey: true, content: true },
+                },
               },
             },
           },
@@ -125,7 +134,9 @@ class TestController {
           include: {
             questions: {
               include: {
-                questionOptions: true,
+                questionOptions: {
+                  select: { id: true, optionKey: true, content: true },
+                },
               },
               orderBy: { questionIndex: "asc" },
             },
@@ -257,6 +268,26 @@ class TestController {
       });
     }
 
+    if (attempt.status === "completed") {
+      return res.status(409).json({
+        success: false,
+        error: {
+          code: "ATTEMPT_COMPLETED",
+          message: "Cannot modify answers on a completed test attempt",
+        },
+      });
+    }
+
+    if (!/^\d+$/.test(String(qId))) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "questionId must be a numeric ID",
+        },
+      });
+    }
+
     // Check if answer already exists
     const existing = await prisma.questionAttempt.findFirst({
       where: {
@@ -333,39 +364,58 @@ class TestController {
       });
     }
 
+    if (attempt.status === "completed") {
+      return res.status(409).json({
+        success: false,
+        error: {
+          code: "ATTEMPT_ALREADY_SUBMITTED",
+          message: "Test attempt has already been submitted",
+        },
+      });
+    }
+
     // Calculate score
     let correctAnswers = 0;
     let totalQuestions = attempt.questionAttempts.length;
+    const updates = [];
 
     for (const qa of attempt.questionAttempts) {
-      const correctAnswer = qa.question.questionAnswers[0]?.answerText;
-      if (qa.userAnswer === correctAnswer) {
+      const normalizedUser = (qa.userAnswer || "").trim().toLowerCase();
+      const validAnswers = [
+        ...qa.question.questionAnswers.map((a) => a.answerText),
+        ...qa.question.questionOptions
+          .filter((o) => o.isCorrect)
+          .flatMap((o) => [o.optionKey, o.content].filter(Boolean)),
+      ].map((v) => String(v).trim().toLowerCase());
+
+      const isCorrect =
+        normalizedUser.length > 0 && validAnswers.includes(normalizedUser);
+      if (isCorrect) {
         correctAnswers++;
-        // Update isCorrect field
-        await prisma.questionAttempt.update({
-          where: { id: qa.id },
-          data: { isCorrect: true },
-        });
-      } else {
-        await prisma.questionAttempt.update({
-          where: { id: qa.id },
-          data: { isCorrect: false },
-        });
       }
+      updates.push(
+        prisma.questionAttempt.update({
+          where: { id: qa.id },
+          data: { isCorrect },
+        })
+      );
     }
 
     const score =
       totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
 
-    // Update attempt
-    const updatedAttempt = await prisma.testAttempt.update({
-      where: { id: BigInt(attemptId) },
-      data: {
-        completedAt: new Date(),
-        status: "completed",
-        totalScore: score,
-      },
-    });
+    // Persist question scores and attempt completion
+    const [, updatedAttempt] = await Promise.all([
+      prisma.$transaction(updates),
+      prisma.testAttempt.update({
+        where: { id: BigInt(attemptId) },
+        data: {
+          completedAt: new Date(),
+          status: "completed",
+          totalScore: score,
+        },
+      }),
+    ]);
 
     return res.json({
       success: true,

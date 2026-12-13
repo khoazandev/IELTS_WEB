@@ -1,11 +1,21 @@
 // App Configuration
+const jwtSecret = (process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || "").trim();
+if (!jwtSecret) {
+  throw new Error(
+    "Missing required JWT secret: set JWT_ACCESS_SECRET (or JWT_SECRET) in environment before starting the server."
+  );
+}
+
 const appConfig = {
   port: process.env.PORT || 5000,
   env: process.env.NODE_ENV || "development",
   apiPrefix: "/api",
   corsOrigin:
     process.env.NODE_ENV === "production"
-      ? process.env.CORS_ORIGIN?.split(",") || []
+      ? (process.env.CORS_ORIGIN || "")
+          .split(",")
+          .map((origin) => origin.trim())
+          .filter(Boolean)
       : [
           "http://localhost:3000",
           "http://localhost:3001",
@@ -15,9 +25,9 @@ const appConfig = {
           "http://127.0.0.1:5173",
         ],
   // Security settings
-  sessionSecret: process.env.SESSION_SECRET || "your-session-secret-change-in-production",
-  jwtSecret: process.env.JWT_SECRET || "your-jwt-secret-change-in-production",
-  bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS || "12"),
+  sessionSecret: process.env.SESSION_SECRET?.trim() || undefined,
+  jwtSecret,
+  bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS || "12", 10),
   // Rate limiting
   rateLimiting: {
     windowMs: 15 * 60 * 1000, // 15 minutes

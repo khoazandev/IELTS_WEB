@@ -116,7 +116,7 @@ async function makeRequest(
   const startTime = Date.now();
 
   try {
-    const config = {
+    const requestConfig = {
       method,
       url: `${config.baseUrl}${endpoint}`,
       timeout: config.timeout,
@@ -127,14 +127,14 @@ async function makeRequest(
     };
 
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      requestConfig.headers.Authorization = `Bearer ${token}`;
     }
 
     if (data) {
-      config.data = data;
+      requestConfig.data = data;
     }
 
-    const response = await axios(config);
+    const response = await axios(requestConfig);
     const endTime = Date.now();
     const responseTime = endTime - startTime;
 

@@ -35,14 +35,21 @@ const ProgressPage = lazy(() =>
 )
 
 function App() {
-  const { fetchUser } = useAuthStore()
-  const { syncWithBackend } = useProgressStore()
+  const fetchUser = useAuthStore(s => s.fetchUser)
+  const syncWithBackend = useProgressStore(s => s.syncWithBackend)
 
   useEffect(() => {
-    fetchUser().then(() => {
-      // Once user fetch attempt finishes (real or mock), try to sync progress
-      syncWithBackend()
-    })
+    const token = localStorage.getItem('access_token')
+    fetchUser()
+      .then(() => {
+        // Only sync progress with backend when an access token is present
+        if (token) {
+          return syncWithBackend()
+        }
+      })
+      .catch(() => {
+        /* fallback handled inside stores */
+      })
   }, [fetchUser, syncWithBackend])
 
   return (

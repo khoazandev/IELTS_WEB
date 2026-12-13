@@ -29,6 +29,7 @@ export const WritingView = ({ exercise, c, timer, submitted, onSubmit }) => {
         </div>
       )}
       <textarea
+        aria-label="Writing response"
         value={essay}
         onChange={e => setEssay(e.target.value)}
         disabled={submitted}
@@ -42,6 +43,7 @@ export const WritingView = ({ exercise, c, timer, submitted, onSubmit }) => {
       </div>
       {!submitted ? (
         <button
+          type="button"
           onClick={handleWritingSubmit}
           disabled={essay.trim().length < 20}
           className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-white bg-gradient-to-r ${c.gradient} hover:shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed`}
@@ -50,19 +52,19 @@ export const WritingView = ({ exercise, c, timer, submitted, onSubmit }) => {
         </button>
       ) : (
         <div className="space-y-4">
-          <div className="glass p-6 text-center">
+          <div className="glass-panel bg-slate-900/70 border-white/10 p-6 text-center">
             <CheckCircle2 className={`h-8 w-8 ${c.text} mx-auto mb-2`} />
             <p className="text-white font-display font-bold text-lg">Essay Submitted!</p>
             <p className="text-gray-400 text-sm mt-1">Compare your response with the model answer below.</p>
           </div>
           {exercise.modelAnswer && (
             <div>
-              <button onClick={() => setShowModelAnswer(v => !v)} className={`flex items-center gap-2 text-sm font-medium ${c.text} mb-3`}>
+              <button type="button" onClick={() => setShowModelAnswer(v => !v)} className={`flex items-center gap-2 text-sm font-medium ${c.text} mb-3`}>
                 {showModelAnswer ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 {showModelAnswer ? 'Hide' : 'Show'} Model Answer
               </button>
               {showModelAnswer && (
-                <div className="glass p-5 text-sm text-gray-300 leading-relaxed whitespace-pre-line max-h-80 overflow-y-auto">
+                <div className="glass-panel bg-slate-900/70 border-white/10 p-5 text-sm text-gray-300 leading-relaxed whitespace-pre-line max-h-80 overflow-y-auto">
                   {exercise.modelAnswer}
                 </div>
               )}

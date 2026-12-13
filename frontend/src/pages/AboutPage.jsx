@@ -3,17 +3,17 @@ import { Target, Users, Sparkles, ArrowRight } from 'lucide-react'
 
 const values = [
   {
-    icon,
+    icon: Target,
     title: 'Exam-Focused',
     desc: 'Every exercise mirrors real IELTS question types and difficulty levels.',
   },
   {
-    icon,
+    icon: Users,
     title: 'Community Driven',
     desc: 'Built by IELTS trainers and refined by thousands of student interactions.',
   },
   {
-    icon,
+    icon: Sparkles,
     title: 'Always Free',
     desc: 'Quality IELTS preparation should be accessible to everyone, everywhere.',
   },

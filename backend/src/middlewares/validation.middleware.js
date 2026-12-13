@@ -1,6 +1,6 @@
 // Validation Middleware - Request validation using Zod
 
-const { ZodSchema, ZodError } = require("zod");
+const { ZodError } = require("zod");
 
 
 
@@ -16,7 +16,7 @@ const validateBody = (schema) => {
           error: {
             code: "VALIDATION_ERROR",
             message: "Invalid request body",
-            details: error.errors.map(err => ({
+            details: (error.issues || error.errors || []).map(err => ({
               field: err.path.join('.'),
               message: err.message,
             })),
@@ -46,7 +46,7 @@ const validateParams = (schema) => {
           error: {
             code: "VALIDATION_ERROR",
             message: "Invalid request parameters",
-            details: error.errors.map(err => ({
+            details: (error.issues || error.errors || []).map(err => ({
               field: err.path.join('.'),
               message: err.message,
             })),
@@ -76,7 +76,7 @@ const validateQuery = (schema) => {
           error: {
             code: "VALIDATION_ERROR",
             message: "Invalid query parameters",
-            details: error.errors.map(err => ({
+            details: (error.issues || error.errors || []).map(err => ({
               field: err.path.join('.'),
               message: err.message,
             })),

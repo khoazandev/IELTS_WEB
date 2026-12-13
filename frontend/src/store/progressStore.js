@@ -8,14 +8,19 @@ const STORAGE_KEY = 'ielts_progress'
 function loadProgress() {
   try {
     const data = localStorage.getItem(STORAGE_KEY)
-    return data ? JSON.parse(data) : []
+    const parsed = data ? JSON.parse(data) : []
+    return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
   }
 }
 
 function saveProgress(exercises) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(exercises))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(exercises))
+  } catch {
+    /* noop */
+  }
 }
 
 export const useProgressStore = create((set, get) => ({
@@ -57,9 +62,19 @@ export const useProgressStore = create((set, get) => ({
   addExercise: exercise => {
     const { exercises } = get()
     const existing = exercises.find(ex => ex.id === exercise.id)
-    // Upsert — update if already present, else append
+    // Preserve completion status & score when re-opening a previously completed exercise
     const updated = existing
-      ? exercises.map(ex => (ex.id === exercise.id ? { ...ex, ...exercise } : ex))
+      ? exercises.map(ex =>
+          ex.id === exercise.id
+            ? {
+                ...ex,
+                ...exercise,
+                completed: ex.completed || exercise.completed,
+                score: ex.completed ? ex.score : exercise.score,
+                completedAt: ex.completed ? ex.completedAt : exercise.completedAt,
+              }
+            : ex
+        )
       : [...exercises, exercise]
     saveProgress(updated)
     set({ exercises: updated })

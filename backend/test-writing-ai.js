@@ -1,15 +1,35 @@
 // Test Writing AI Evaluation
+require('dotenv').config();
 const axios = require('axios');
+
+function getRequiredCredentials(env = process.env) {
+  const email = env.ADMIN_SEED_EMAIL?.trim();
+  const password = env.ADMIN_SEED_PASSWORD;
+
+  const missing = [];
+  if (!email) missing.push('ADMIN_SEED_EMAIL');
+  if (!password) missing.push('ADMIN_SEED_PASSWORD');
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required environment variable(s): ${missing.join(', ')}. Set ADMIN_SEED_EMAIL and ADMIN_SEED_PASSWORD before running this script.`
+    );
+  }
+
+  return { email, password };
+}
 
 async function testWritingEvaluation() {
   try {
+    const { email, password } = getRequiredCredentials();
+
     console.log('=== Testing Writing AI Evaluation ===\n');
 
     // 1. Login
     console.log('1. Logging in...');
     const loginRes = await axios.post('http://localhost:5000/api/auth/login', {
-      email: 'admin@123.com',
-      password: 'Khoa1234'
+      email,
+      password
     });
     const token = loginRes.data.data.tokens.accessToken;
     console.log('✅ Login successful\n');
@@ -109,7 +129,12 @@ async function testWritingEvaluation() {
     } else {
       console.error('❌ Error:', error.message);
     }
+    process.exit(1);
   }
 }
 
-testWritingEvaluation();
+if (require.main === module) {
+  testWritingEvaluation();
+}
+
+module.exports = { getRequiredCredentials, testWritingEvaluation };

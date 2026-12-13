@@ -1,6 +1,6 @@
 
 
-export function formatDate(date: Date | string) {
+export function formatDate(date) {
   const d = typeof date === 'string' ? new Date(date) : date
   return d.toLocaleDateString('en-US', {
     year: 'numeric',
@@ -31,11 +31,8 @@ export function calculateScore(correct, total) {
   return 1
 }
 
-export function debounce unknown>(
-  func,
-  wait
-): (...args) => void {
-  let timeout: ReturnType<typeof setTimeout> | null = null
+export function debounce(func, wait) {
+  let timeout = null
 
   return function executedFunction(...args) {
     const later = () => {
@@ -49,7 +46,7 @@ export function debounce unknown>(
 }
 
 export function generateId() {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
 }
 
 export function shuffleArray(array) {

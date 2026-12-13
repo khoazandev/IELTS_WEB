@@ -9,13 +9,20 @@ import { WritingView } from '../features/exercise/components/WritingView'
 import { SpeakingView } from '../features/exercise/components/SpeakingView'
 
 export const ExerciseView = ({ exercise, onClose }) => {
-  const { addExercise, completeExercise } = useProgressStore()
-  const c = accent[exercise.type]
+  const addExercise = useProgressStore(s => s.addExercise)
+  const completeExercise = useProgressStore(s => s.completeExercise)
+  const c = accent[exercise.type] || accent.listening
 
   /* ── state ────────────────────────────────────────────────────────── */
   const [submitted, setSubmitted] = useState(false)
   const [timer, setTimer] = useState(exercise.duration ? exercise.duration * 60 : 0)
   const intervalRef = useRef(null)
+
+  // Reset state if exercise prop changes without unmounting
+  useEffect(() => {
+    setSubmitted(false)
+    setTimer(exercise.duration ? exercise.duration * 60 : 0)
+  }, [exercise.id, exercise.duration])
 
   // Register exercise in progress store on first mount
   useEffect(() => {
@@ -38,7 +45,7 @@ export const ExerciseView = ({ exercise, onClose }) => {
 
   /* ── countdown timer ─────────────────────────────────────────────── */
   useEffect(() => {
-    if (timer <= 0) return
+    if (!exercise.duration || submitted) return
     intervalRef.current = setInterval(() => {
       setTimer(t => {
         if (t <= 1) { if (intervalRef.current) clearInterval(intervalRef.current); return 0 }
@@ -46,8 +53,7 @@ export const ExerciseView = ({ exercise, onClose }) => {
       })
     }, 1000)
     return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [exercise.id, exercise.duration, submitted])
 
   const handleSubmit = (score) => {
     setSubmitted(true)
@@ -71,12 +77,17 @@ export const ExerciseView = ({ exercise, onClose }) => {
 
   /* ── full-screen overlay ─────────────────────────────────────────── */
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center overflow-y-auto py-8 px-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exercise-modal-title"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center overflow-y-auto py-8 px-4"
+    >
       <div className="w-full max-w-3xl">
         {/* Header bar */}
-        <div className="glass flex items-center justify-between p-4 mb-4 sticky top-0 z-10">
+        <div className="glass-panel flex items-center justify-between p-4 mb-4 sticky top-0 z-10 bg-slate-900/90 border-white/10">
           <div>
-            <h2 className="text-white font-display font-bold text-lg leading-tight">{exercise.title}</h2>
+            <h2 id="exercise-modal-title" className="text-white font-display font-bold text-lg leading-tight">{exercise.title}</h2>
             <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
                 exercise.difficulty === 'Beginner' ? 'bg-emerald-500/20 text-emerald-400'
@@ -90,7 +101,12 @@ export const ExerciseView = ({ exercise, onClose }) => {
               )}
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-white/10 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close exercise"
+            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+          >
             <X className="h-5 w-5 text-gray-400" />
           </button>
         </div>

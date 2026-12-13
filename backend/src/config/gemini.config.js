@@ -14,7 +14,8 @@ class GeminiKeyManager {
     ].filter(key => key.length > 0);
 
     if (this.keys.length === 0) {
-      throw new Error("No Gemini API keys configured");
+      console.warn("⚠️ No Gemini API keys configured. AI features will fail until GEMINI_API_KEY is set.");
+      return;
     }
 
     // Initialize usage tracking
@@ -27,6 +28,9 @@ class GeminiKeyManager {
   }
 
   getCurrentKey() {
+    if (this.keys.length === 0) {
+      throw new Error("No Gemini API keys configured");
+    }
     return this.keys[this.currentIndex];
   }
 
@@ -36,20 +40,28 @@ class GeminiKeyManager {
 
   recordUsage() {
     const usage = this.usage.get(this.currentIndex);
-    
+    if (!usage) return;
+
     // Reset if new day
     const now = new Date();
     const lastReset = usage.lastReset;
-    if (now.getDate() !== lastReset.getDate() || now.getMonth() !== lastReset.getMonth()) {
+    if (
+      now.getFullYear() !== lastReset.getFullYear() ||
+      now.getMonth() !== lastReset.getMonth() ||
+      now.getDate() !== lastReset.getDate()
+    ) {
       usage.count = 0;
       usage.lastReset = now;
     }
-    
+
     usage.count++;
     this.logUsageStatus();
   }
 
   rotateToNextKey() {
+    if (this.keys.length === 0) {
+      throw new Error("No Gemini API keys configured");
+    }
     this.currentIndex = (this.currentIndex + 1) % this.keys.length;
     console.log(`🔄 Rotated to API key ${this.currentIndex + 1}/${this.keys.length}`);
     this.logUsageStatus();

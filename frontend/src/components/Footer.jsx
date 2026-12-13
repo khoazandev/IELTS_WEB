@@ -42,15 +42,33 @@ export const Footer = () => {
             </p>
             {/* Social icons */}
             <div className="flex items-center space-x-4 mt-6">
-              {[Github, Twitter, Mail].map((Icon, i) => (
-                <a
-                  key={i}
-                  href="#"
-                  className="w-10 h-10 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-border text-muted-foreground transition-all duration-200 hover:text-primary hover:border-primary hover:shadow-md hover:-translate-y-1"
-                >
-                  <Icon className="h-5 w-5" />
-                </a>
-              ))}
+              {[
+                { Icon: Github, label: 'GitHub', href: 'https://github.com/khoazandev/IELTS_WEB', external: true },
+                { Icon: Twitter, label: 'Twitter', href: '/about', external: false },
+                { Icon: Mail, label: 'Contact', href: '/contact', external: false },
+              ].map(({ Icon, label, href, external }) =>
+                external ? (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="w-10 h-10 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-border text-muted-foreground transition-all duration-200 hover:text-primary hover:border-primary hover:shadow-md hover:-translate-y-1"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </a>
+                ) : (
+                  <Link
+                    key={label}
+                    to={href}
+                    aria-label={label}
+                    className="w-10 h-10 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-border text-muted-foreground transition-all duration-200 hover:text-primary hover:border-primary hover:shadow-md hover:-translate-y-1"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </Link>
+                )
+              )}
             </div>
           </div>
 

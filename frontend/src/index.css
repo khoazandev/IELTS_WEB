@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -94,7 +92,11 @@
   }
   
   .btn-gradient::after {
-    @apply content-[''] absolute inset-0 bg-white/20 opacity-0 transition-opacity duration-300 pointer-events-none hover:opacity-100;
+    @apply content-[''] absolute inset-0 bg-white/20 opacity-0 transition-opacity duration-300 pointer-events-none;
+  }
+
+  .btn-gradient:hover::after {
+    @apply opacity-100;
   }
 
   /* Legacy Fallbacks modified to premium */

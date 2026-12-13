@@ -1,6 +1,4 @@
-const { Request, Response, NextFunction } = require('express');
-
-// Define the signature of an asynchronous Express middleware
+// Wraps an async Express middleware or controller function.
 
 /**
  * Wraps an async Express middleware or controller function.

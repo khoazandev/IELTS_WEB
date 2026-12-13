@@ -34,6 +34,7 @@ export const SpeakingView = ({ exercise, c, timer, submitted, onSubmit }) => {
 
       {!submitted ? (
         <button
+          type="button"
           onClick={handleSpeakingDone}
           className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-white bg-gradient-to-r ${c.gradient} hover:shadow-lg transition-all`}
         >
@@ -41,7 +42,7 @@ export const SpeakingView = ({ exercise, c, timer, submitted, onSubmit }) => {
         </button>
       ) : (
         <div className="space-y-6">
-          <div className="glass p-5 text-center">
+          <div className="glass-panel bg-slate-900/70 border-white/10 p-5 text-center">
             <CheckCircle2 className={`h-8 w-8 ${c.text} mx-auto mb-2`} />
             <p className="text-white font-display font-bold">Well done!</p>
           </div>
@@ -51,15 +52,16 @@ export const SpeakingView = ({ exercise, c, timer, submitted, onSubmit }) => {
             <div className="space-y-3">
               <h3 className={`text-sm font-semibold ${c.text} uppercase tracking-wider`}>Follow-up Questions</h3>
               {exercise.followUpQuestions.map((fq, i) => (
-                <div key={i} className="glass p-4">
+                <div key={i} className="glass-panel bg-slate-900/70 border-white/10 p-4">
                   <p className="text-gray-300 text-sm">{i + 1}. {fq}</p>
                   {currentFollowUp > i && exercise.sampleAnswers?.[i] && (
-                    <p className="text-gray-500 text-xs mt-2 italic">Sample: {exercise.sampleAnswers[i]}</p>
+                    <p className="text-gray-400 text-xs mt-2 italic">Sample: {exercise.sampleAnswers[i]}</p>
                   )}
                 </div>
               ))}
-              {currentFollowUp < exercise.followUpQuestions.length && (
+              {currentFollowUp < Math.min(exercise.followUpQuestions.length, exercise.sampleAnswers?.length ?? 0) && (
                 <button
+                  type="button"
                   onClick={() => setCurrentFollowUp(f => f + 1)}
                   className={`text-sm ${c.text} hover:underline`}
                 >
@@ -71,12 +73,12 @@ export const SpeakingView = ({ exercise, c, timer, submitted, onSubmit }) => {
 
           {exercise.sampleAnswers && exercise.sampleAnswers.length > 0 && !exercise.followUpQuestions?.length && (
             <div>
-              <button onClick={() => setShowSampleAnswer(v => !v)} className={`flex items-center gap-2 text-sm font-medium ${c.text}`}>
+              <button type="button" onClick={() => setShowSampleAnswer(v => !v)} className={`flex items-center gap-2 text-sm font-medium ${c.text}`}>
                 {showSampleAnswer ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 {showSampleAnswer ? 'Hide' : 'Show'} Sample Answer
               </button>
               {showSampleAnswer && (
-                <div className="glass p-5 mt-3 text-sm text-gray-300 leading-relaxed whitespace-pre-line">
+                <div className="glass-panel bg-slate-900/70 border-white/10 p-5 mt-3 text-sm text-gray-300 leading-relaxed whitespace-pre-line">
                   {exercise.sampleAnswers.join('\n\n')}
                 </div>
               )}

@@ -1,24 +1,16 @@
 const fs = require("fs");
-const { PrismaClient } = require("@prisma/client");
-
-
-
-
-
-
-
-
+const prisma = require("../config/database.config");
 
 class PDFParserService {
   prisma;
 
   constructor() {
-    this.prisma = new PrismaClient();
+    this.prisma = prisma;
   }
 
   async parsePDF(filePath) {
     try {
-      const dataBuffer = fs.readFileSync(filePath);
+      const dataBuffer = await fs.promises.readFile(filePath);
       const { PDFParse } = require("pdf-parse");
       const parser = new PDFParse({ data: dataBuffer });
       const result = await parser.getText();
@@ -34,7 +26,7 @@ class PDFParserService {
   }
 
   async debugPDFStructure(pdfPath) {
-    const dataBuffer = fs.readFileSync(pdfPath);
+    const dataBuffer = await fs.promises.readFile(pdfPath);
     const { PDFParse } = require("pdf-parse");
     const parser = new PDFParse({ data: dataBuffer });
     const info = await parser.getInfo();
@@ -172,8 +164,11 @@ class PDFParserService {
       mainRanges.map((r) => `${r.start}-${r.end}`)
     );
 
-    // Tạo questions từ main ranges
+    // Tạo questions từ main ranges (bounded to prevent OOM on malformed ranges)
     mainRanges.forEach((range) => {
+      if (range.end < range.start || range.end - range.start > 100) {
+        return;
+      }
       for (let i = range.start; i <= range.end; i++) {
         if (!addedQuestions.has(i)) {
           questions.push({

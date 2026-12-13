@@ -6,14 +6,13 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class UserProfileController {
   // GET /api/users/profile
   getProfile = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id);
-
-    if (!userId || isNaN(Number(userId))) {
+    if (!req.user?.id || !/^\d+$/.test(String(req.user.id))) {
       return res.status(401).json({
         success: false,
         error: { code: "UNAUTHORIZED", message: "User not authenticated" },
       });
     }
+    const userId = BigInt(req.user.id);
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -50,23 +49,28 @@ class UserProfileController {
 
   // PUT /api/users/profile
   updateProfile = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id);
-
-    if (!userId || isNaN(Number(userId))) {
+    if (!req.user?.id || !/^\d+$/.test(String(req.user.id))) {
       return res.status(401).json({
         success: false,
         error: { code: "UNAUTHORIZED", message: "User not authenticated" },
       });
     }
+    const userId = BigInt(req.user.id);
 
-    const { fullName, bio, targetBand, country, dateOfBirth } = req.body;
+    const { fullName, bio, targetBand, country, dateOfBirth } =
+      req.validatedBody || req.body;
+
+    const parsedTargetBand =
+      targetBand !== undefined && targetBand !== null
+        ? Number(targetBand)
+        : undefined;
 
     const profile = await prisma.userProfile.upsert({
       where: { userId },
       update: {
         fullName,
         bio,
-        targetBand: targetBand ? Number(targetBand) : undefined,
+        targetBand: parsedTargetBand,
         country,
         dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
       },
@@ -74,7 +78,7 @@ class UserProfileController {
         userId,
         fullName,
         bio,
-        targetBand: targetBand ? Number(targetBand) : undefined,
+        targetBand: parsedTargetBand,
         country,
         dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
       },
@@ -97,14 +101,13 @@ class UserProfileController {
 
   // POST /api/users/avatar
   uploadAvatar = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id);
-
-    if (!userId || isNaN(Number(userId))) {
+    if (!req.user?.id || !/^\d+$/.test(String(req.user.id))) {
       return res.status(401).json({
         success: false,
         error: { code: "UNAUTHORIZED", message: "User not authenticated" },
       });
     }
+    const userId = BigInt(req.user.id);
 
     // TODO: Implement actual file upload logic with multer
     const avatarUrl = "https://example.com/avatars/user-" + userId + ".jpg";

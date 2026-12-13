@@ -5,10 +5,10 @@ import { useTestStore } from '@/store';
 import { ExerciseView } from '../components/ExerciseView';
 
 const colorClasses = {
-  cyan: { bg: 'bg-cyan-500/10', text: 'text-cyan-600 dark:text-cyan-400' },
-  emerald: { bg: 'bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400' },
-  violet: { bg: 'bg-violet-500/10', text: 'text-violet-600 dark:text-violet-400' },
-  amber: { bg: 'bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400' },
+  cyan: { bg: 'bg-cyan-500/10', text: 'text-cyan-600 dark:text-cyan-400', hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400' },
+  emerald: { bg: 'bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400' },
+  violet: { bg: 'bg-violet-500/10', text: 'text-violet-600 dark:text-violet-400', hoverText: 'group-hover:text-violet-600 dark:group-hover:text-violet-400' },
+  amber: { bg: 'bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400', hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400' },
 };
 
 export const PracticePage = () => {
@@ -154,7 +154,7 @@ export const PracticePage = () => {
                           <cat.icon className={`h-6 w-6 ${c.text}`} />
                         </div>
                         <div className="min-w-0">
-                          <h3 className={`text-lg font-bold text-foreground truncate group-hover:${c.text} transition-colors`}>
+                          <h3 className={`text-lg font-bold text-foreground truncate ${c.hoverText} transition-colors`}>
                             {ex.title}
                           </h3>
                           <div className="flex items-center space-x-4 mt-1">

@@ -1,4 +1,5 @@
 // R2 Upload Service - Cloudflare R2 audio file uploads
+const crypto = require("crypto");
 const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { uploadConfig } = require("../../config/upload.config");
 
@@ -23,11 +24,27 @@ class R2UploadService {
    * @returns Public URL of uploaded file
    */
   async uploadAudio(file, userId) {
-    // Generate unique filename
+    if (
+      !uploadConfig.r2.accountId ||
+      !uploadConfig.r2.accessKeyId ||
+      !uploadConfig.r2.secretAccessKey
+    ) {
+      throw new Error("Cloudflare R2 credentials are not configured");
+    }
+
+    const safeUserId = String(userId).replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!safeUserId) {
+      throw new Error("Invalid userId for audio upload");
+    }
+
+    // Generate unique filename with allowlisted extension
     const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(7);
-    const extension = file.originalname.split(".").pop();
-    const key = `speaking/${userId}/${timestamp}-${randomStr}.${extension}`;
+    const randomStr = crypto.randomUUID();
+    const rawExt = (file.originalname || "").split(".").pop()?.toLowerCase() || "";
+    const extension = uploadConfig.allowedAudioFormats.includes(rawExt)
+      ? rawExt
+      : "mp3";
+    const key = `speaking/${safeUserId}/${timestamp}-${randomStr}.${extension}`;
 
     // Upload to R2
     await this.s3Client.send(
@@ -39,12 +56,13 @@ class R2UploadService {
       })
     );
 
-    // Return public URL
-    const publicUrl = uploadConfig.r2.publicUrl
-      ? `${uploadConfig.r2.publicUrl}/${key}`
-      : `https://${uploadConfig.r2.bucketName}.r2.dev/${key}`;
+    // Return public URL without double slashes
+    const baseUrl = (
+      uploadConfig.r2.publicUrl ||
+      `https://${uploadConfig.r2.bucketName}.r2.dev`
+    ).replace(/\/+$/, "");
 
-    return publicUrl;
+    return `${baseUrl}/${key}`;
   }
 }
 

@@ -39,9 +39,10 @@ class DatabaseHealthService {
         timestamp: new Date().toISOString(),
       };
     } catch (error) {
+      console.error("Database metrics error:", error);
       return {
         healthy: false,
-        error: error.message,
+        error: "Failed to collect database metrics",
         timestamp: new Date().toISOString(),
       };
     }
@@ -54,7 +55,7 @@ class DatabaseHealthService {
     const start = Date.now();
 
     try {
-      await prisma.user.findMany({ take: 10 });
+      await prisma.$queryRaw`SELECT 1`;
       const duration = Date.now() - start;
 
       return {
@@ -63,9 +64,10 @@ class DatabaseHealthService {
         unit: "ms",
       };
     } catch (error) {
+      console.error("Database performance check error:", error);
       return {
         status: "error",
-        error: error.message,
+        error: "Database health check failed",
       };
     }
   }

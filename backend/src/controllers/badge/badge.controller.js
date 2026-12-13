@@ -21,7 +21,13 @@ class BadgeController {
 
   // GET /api/badges/user
   getUserBadges = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
 
     const userBadges = await prisma.userBadge.findMany({
       where: { userId },

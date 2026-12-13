@@ -56,7 +56,7 @@ function log(message, type = "info") {
 
 async function makeRequest(method, endpoint, data = null, headers = {}) {
   try {
-    const config = {
+    const requestConfig = {
       method,
       url: `${config.baseUrl}${endpoint}`,
       timeout: config.timeout,
@@ -69,10 +69,10 @@ async function makeRequest(method, endpoint, data = null, headers = {}) {
     };
 
     if (data) {
-      config.data = data;
+      requestConfig.data = data;
     }
 
-    const response = await axios(config);
+    const response = await axios(requestConfig);
     return {
       success: true,
       status: response.status,

@@ -6,15 +6,18 @@ const { catchAsync } = require("../../utils/helpers/catch-async.helper");
 class StatisticsController {
   // GET /api/progress/statistics
   getStatistics = catchAsync(async (req, res, next) => {
-    const userId = BigInt((req).user?.id || 1);
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "User not authenticated" },
+      });
+    }
+    const userId = BigInt(req.user.id);
 
-    const totalAttempts = await prisma.testAttempt.count({
-      where: { userId },
-    });
-
-    const completedAttempts = await prisma.testAttempt.count({
-      where: { userId, status: "completed" },
-    });
+    const [totalAttempts, completedAttempts] = await Promise.all([
+      prisma.testAttempt.count({ where: { userId } }),
+      prisma.testAttempt.count({ where: { userId, status: "completed" } }),
+    ]);
 
     return res.json({
       success: true,
